@@ -153,15 +153,14 @@ Usámos um assistente de IA (**Claude, da Anthropic**) neste projeto, incluindo 
 
 | Data | Ferramenta | O que pedimos | O que usámos | O que alterámos |
 |---|---|---|---|---|
-| ⚠ completar | Claude | Primeira versão: grafo de Cacilhas, Dijkstra, perfis de mobilidade, interface com mapa | Código do motor (`graph.py`, `motor.js`) e da interface | ⚠ completar |
-| ⚠ completar | Claude | Publicação no GitHub Pages e ligação ao domínio | Passos de configuração e o workflow `pages.yml` | ⚠ completar |
-| 27/11 | Claude | Pitch do projeto para a AI Expo | O PDF de 8 diapositivos | ⚠ completar |
-| 30/11 | Claude | Melhorias depois do feedback do professor: «Ver como a IA decide», camada de troços confirmados a pé e modo de recolha | O código e os textos | ⚠ completar |
+| 10/11 | Claude | Primeira versão: grafo de Cacilhas, Dijkstra, perfis de mobilidade, interface com mapa | Código do motor (`graph.py`, `motor.js`) e da interface |Testámos a ferramenta e pedimos correções: o pin ficava ao lado da rua, os tempos davam menos que o Google Maps (6 min contra 9 min), e corrigimos classificações de paragens. A segurança foi revista por nós por ser matéria do curso (chave da API fora do código, verificação de certificado HTTPS). |
+| 19/11 | Claude | Publicação no GitHub Pages e ligação ao domínio | Passos de configuração e o workflow `pages.yml` | ativar o GitHub Pages e apontar o domínio www.cacilhas-sem-degraus.eu. O workflow foi depois alterado para só publicar se o teste de paridade passar e para republicar quando os dados do OpenStreetMap são atualizados. |
+| 27/11 | Claude | Pitch do projeto para a AI Expo | O PDF de 8 diapositivos | Alterámos o design e alguns pontos no PDF antes de enviar. |
+| 30/11 | Claude | Melhorias depois do feedback do professor: «Ver como a IA decide», camada de troços confirmados a pé e modo de recolha | O código e os textos |Corrigimos o passo 4 da visita guiada para explicar a decisão sobre as escadas, e ajustámos o enquadramento do mapa porque a rota ficava tapada pelo painel. Os textos foram revistos por nós.|
 | 02/12 | Claude | Alargar a zona a Almada centro (o Tiago escolheu Cacilhas + Almada centro) e corrigir diferenças entre o motor em Python e em JavaScript em mapas maiores | Alterações ao `fetch_osm.py`, `graph.py`, `motor.js` e ao teste de paridade | O Tiago escolheu a zona |
 | 02/12 | Claude | O Tiago viu uma rota acessível a passar por uma escada e perguntou porquê | Explicação (as muletas evitam as escadas mas não as proíbem) e um aviso novo no site | O problema foi detetado por nós numa captura de ecrã; o aviso foi proposto pela IA |
-| 07/12 | Claude | README final e workflow que atualiza os dados no GitHub | O README e o `atualizar-dados.yml` | ⚠ completar |
+| 07/12 | Claude | README final e workflow que atualiza os dados no GitHub | O README e o `atualizar-dados.yml` | Corremos o workflow no GitHub, falhou à primeira por erro de rede, enviámos o erro e o script foi corrigido. Voltámos a correr e os dados foram atualizados. Pedimos o GIF e as capturas e organizámos o registo por membro. |
 
-Linhas com ⚠: a equipa tem de as completar antes de entregar (André e Guilherme: se usaram IA noutras partes, acrescentem as linhas).
 
 ## Equipa
 
