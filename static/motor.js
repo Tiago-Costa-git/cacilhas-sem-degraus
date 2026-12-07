@@ -22,12 +22,23 @@ const PRIORIDADE_TIPO = {ferry: 0, metro: 1, comboio: 1, autocarro: 2};
 const TIPOS_OBSTACULO = ["Carro em cima do passeio", "Obras", "Passeio partido ou buraco", "Falta de rampa",
   "Escadas sem alternativa", "Passeio muito estreito", "Outro"];
 const MAX_REPORTES = 500, MAX_TEXTO = 300;
+const LARGURA_MIN = 120, RECOLHA_SIM_NAO = ["degraus", "rampa", "elevador", "degradado"];
+const chaveTroço = (a, b) => [String(a), String(b)].sort().join("|");
+function aplicarRecolha(e, r) {   // igual a aplicar_recolha() do graph.py
+  for (const c of RECOLHA_SIM_NAO) if (typeof r[c] === "boolean") e[c] = r[c];
+  const lg = r.largura;
+  if (typeof lg === "number" && lg > 0) { e.largura = Math.trunc(lg); e.estreito = e.largura < LARGURA_MIN; }
+  e.confirmado = String(r.data || "sim");
+}
 const CHAVE = "cacilhas_sem_degraus_reportes";
-const rad = x => x * Math.PI / 180;
+const rad = x => x * (Math.PI / 180);  // igual ao math.radians do Python (x * (pi/180)): a ordem muda o último bit
 const prio = t => (t in PRIORIDADE_TIPO ? PRIORIDADE_TIPO[t] : 9);
 // round() do Python: arredonda .5 para o par (2.5 -> 2), ao contrário de Math.round
 const pyRound = x => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 ? 2 * Math.round(x / 2) : r; };
-const round1 = x => Number(x.toFixed(1));  // round(x, 1) do Python
+// round(x, 1) do Python. O toFixed arredonda os empates exatos (ex.: 2272.25) para cima e o Python para o par;
+// só há empate exato quando x é k + 0.25 ou k + 0.75, e aí resolve-se à mão.
+const round1 = x => { if (Number.isInteger(x * 4) && !Number.isInteger(x * 2)) { const f = Math.floor(x * 10); return (f % 2 === 0 ? f : f + 1) / 10; }
+  return Number(x.toFixed(1)); };
 
 function haversine(a, b) {
   const R = 6371000, p1 = rad(a.lat), p2 = rad(b.lat), dl = rad(b.lon - a.lon), dp = p2 - p1;
@@ -56,6 +67,8 @@ class Fila {
 class Grafo {
   constructor(dados) {
     this.meta = dados.meta || {};
+    this.recolha = (Array.isArray(dados.recolha) ? dados.recolha : []).filter(r => r && typeof r === "object" && "a" in r && "b" in r);
+    const recolha = new Map(this.recolha.map(r => [chaveTroço(r.a, r.b), r]));
     this.nos = new Map(dados.nos.map(n => [n.id, n]));
     this.troços = []; this.adj = new Map([...this.nos.keys()].map(i => [i, []]));
     dados["troços"].forEach((e0, k) => {
@@ -63,6 +76,8 @@ class Grafo {
       if (!e.geom || !e.geom.length) { const a = this.nos.get(e.a), b = this.nos.get(e.b); e.geom = [[a.lat, a.lon], [b.lat, b.lon]]; }
       if (!("d" in e)) e.d = pyRound(comprimento(e.geom));
       for (const c of ["degraus", "rampa", "elevador", "estreito", "degradado"]) if (!(c in e)) e[c] = false;
+      const r = recolha.get(chaveTroço(e.a, e.b));
+      if (r) aplicarRecolha(e, r);
       e.alt_a = this.nos.get(e.a).alt ?? null; e.alt_b = this.nos.get(e.b).alt ?? null;
       this.troços.push(e); this.adj.get(e.a).push([e.b, e]); this.adj.get(e.b).push([e.a, e]);
     });
@@ -268,9 +283,9 @@ function responder(G, url, opts) {
   const metodo = (opts && opts.method || "GET").toUpperCase();
   if (metodo === "GET") {
     if (caminho === "/api/grafo") {
-      const campos = ["id", "nome", "d", "geom", "degraus", "rampa", "elevador", "estreito", "degradado", "largura"];
-      const perfis = {}; for (const k in PERFIS) perfis[k] = {nome: PERFIS[k].nome, v: PERFIS[k].v, escadas: PERFIS[k].escadas};
-      return [200, {meta: G.meta, pois: G.pois, locais: G.locais, tipos_obstaculo: TIPOS_OBSTACULO, perfis,
+      const campos = ["id", "a", "b", "nome", "d", "geom", "degraus", "rampa", "elevador", "estreito", "degradado", "largura", "confirmado"];
+      const perfis = {}; for (const k in PERFIS) perfis[k] = {nome: PERFIS[k].nome, v: PERFIS[k].v, escadas: PERFIS[k].escadas, p_escadas: PERFIS[k].p_escadas ?? null};
+      return [200, {meta: G.meta, pois: G.pois, locais: G.locais, tipos_obstaculo: TIPOS_OBSTACULO, perfis, recolha: G.recolha,
         "troços": G.troços.map(e => Object.fromEntries(campos.filter(k => k in e).map(k => [k, e[k]])))}];
     }
     if (caminho === "/api/reportes") return [200, lerReportes()];
@@ -327,6 +342,10 @@ async function preparar() {
     try { const r = await fetchReal(f); if (r.ok) { dados = await r.json(); break; } } catch { /* tenta o próximo */ }
   }
   if (!dados) throw new Error("Não encontrei os dados do mapa (data/osm.json).");
+  if (!("recolha" in dados)) {                    // troços confirmados a pé (pode ainda não existir)
+    try { const r = await fetchReal("data/recolha.json", {cache: "no-store"}); dados.recolha = r.ok ? await r.json() : []; }
+    catch { dados.recolha = []; }
+  }
   const G = new Grafo(dados); G.definirReportes(lerReportes());
   window.fetch = async (url, opts) => {
     const s = typeof url === "string" ? url : url.url;

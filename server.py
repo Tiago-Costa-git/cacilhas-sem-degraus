@@ -49,9 +49,9 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/api/grafo":
-            campos = ("id", "nome", "d", "geom", "degraus", "rampa", "elevador", "estreito", "degradado", "largura")
-            return self._json({"meta": G.meta, "pois": G.pois, "locais": G.locais, "tipos_obstaculo": TIPOS_OBSTACULO,
-                               "perfis": {k: {"nome": p["nome"], "v": p["v"], "escadas": p["escadas"]} for k, p in PERFIS.items()},
+            campos = ("id", "a", "b", "nome", "d", "geom", "degraus", "rampa", "elevador", "estreito", "degradado", "largura", "confirmado")
+            return self._json({"meta": G.meta, "pois": G.pois, "locais": G.locais, "tipos_obstaculo": TIPOS_OBSTACULO, "recolha": G.recolha,
+                               "perfis": {k: {"nome": p["nome"], "v": p["v"], "escadas": p["escadas"], "p_escadas": p.get("p_escadas")} for k, p in PERFIS.items()},
                                "troços": [{k: e[k] for k in campos if k in e} for e in G.troços]})
         if u.path == "/api/reportes":
             return self._json(ler_reportes())

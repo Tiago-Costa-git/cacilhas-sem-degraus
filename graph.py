@@ -6,7 +6,7 @@ Novidades desta versão:
 - tempo calculado troço a troço (escadas mais lentas, espera no elevador), em vez de distância / velocidade;
 - só se encaixa na rede principal: um clique já não cai num pedaço de rua isolado sem rota possível.
 """
-import heapq, json, math, re
+import heapq, json, math, os, re
 
 # Perfis de mobilidade. Velocidades MÉDIAS em cidade (m/s), já a contar com pequenas paragens, e fatores:
 # são ESTIMATIVAS a calibrar com cronómetro na recolha a pé. Referência: o Google Maps dá ~9 min para 600 m
@@ -34,6 +34,36 @@ PENALIZACAO_OBSTACULO = 5.0   # troço com obstáculo reportado custa 5x (evita-
 RAIO_ENCAIXE = 80        # metros: cliques mais longe de qualquer rua são recusados
 
 PRIORIDADE_TIPO = {"ferry": 0, "metro": 1, "comboio": 1, "autocarro": 2}
+LARGURA_MIN = 120        # cm: passeio mais estreito do que isto conta como "estreito"
+RECOLHA_SIM_NAO = ("degraus", "rampa", "elevador", "degradado")
+
+
+def chave_troço(a, b):
+    """Identifica um troço pelos dois cruzamentos das pontas (ids do OpenStreetMap), em qualquer sentido.
+    Assim a recolha a pé não se perde quando se volta a descarregar o osm.json."""
+    return "|".join(sorted((str(a), str(b))))
+
+
+def aplicar_recolha(e, r):
+    """Põe num troço o que a equipa confirmou a pé (data/recolha.json). Os dados da recolha ganham ao OpenStreetMap."""
+    for c in RECOLHA_SIM_NAO:
+        if isinstance(r.get(c), bool):
+            e[c] = r[c]
+    lg = r.get("largura")
+    if isinstance(lg, (int, float)) and not isinstance(lg, bool) and lg > 0:
+        e["largura"] = int(lg)
+        e["estreito"] = e["largura"] < LARGURA_MIN
+    e["confirmado"] = str(r.get("data") or "sim")
+
+
+def soma(valores):
+    """Soma simples, da esquerda para a direita, igual ao reduce do JavaScript. O sum() do Python 3.12+ usa uma
+    soma compensada mais exata, e essa diferença no último bit chegava para o arredondamento final (ex.: 18,5)
+    dar 18 num motor e 19 no outro."""
+    t = 0.0
+    for v in valores:
+        t += v
+    return t
 
 
 def haversine(a, b):
@@ -51,7 +81,7 @@ def _xy(lat, lon, lat0):
 
 
 def _comprimento(geom):
-    return sum(haversine({"lat": a[0], "lon": a[1]}, {"lat": b[0], "lon": b[1]}) for a, b in zip(geom, geom[1:]))
+    return soma(haversine({"lat": a[0], "lon": a[1]}, {"lat": b[0], "lon": b[1]}) for a, b in zip(geom, geom[1:]))
 
 
 class Grafo:
@@ -59,6 +89,15 @@ class Grafo:
         with open(caminho, encoding="utf-8") as f:
             dados = json.load(f)
         self.meta = dados.get("meta", {})
+        if "recolha" not in dados:                       # troços confirmados a pé pela equipa
+            try:
+                with open(os.path.join(os.path.dirname(os.path.abspath(caminho)), "recolha.json"), encoding="utf-8") as f:
+                    dados["recolha"] = json.load(f)
+            except (FileNotFoundError, json.JSONDecodeError):
+                dados["recolha"] = []
+        lista = dados["recolha"] if isinstance(dados["recolha"], list) else []
+        self.recolha = [r for r in lista if isinstance(r, dict) and "a" in r and "b" in r]
+        recolha = {chave_troço(r["a"], r["b"]): r for r in self.recolha}   # a última registada ganha
         self.nos = {n["id"]: n for n in dados["nos"]}
         self.troços = []
         self.adj = {i: [] for i in self.nos}
@@ -71,6 +110,9 @@ class Grafo:
             e.setdefault("d", round(_comprimento(e["geom"])))
             for c in ("degraus", "rampa", "elevador", "estreito", "degradado"):
                 e.setdefault(c, False)
+            r = recolha.get(chave_troço(e["a"], e["b"]))
+            if r:
+                aplicar_recolha(e, r)
             e["alt_a"], e["alt_b"] = self.nos[e["a"]].get("alt"), self.nos[e["b"]].get("alt")
             self.troços.append(e)
             self.adj[e["a"]].append((e["b"], e))
@@ -158,8 +200,8 @@ class Grafo:
         saida = []
         for g in grupos:
             m = g["membros"]
-            lat = sum(p["lat"] for p in m) / len(m)
-            lon = sum(p["lon"] for p in m) / len(m)
+            lat = soma(p["lat"] for p in m) / len(m)
+            lon = soma(p["lon"] for p in m) / len(m)
             s = self.encaixar(lat, lon)
             if s is None or s["distancia_clique"] > RAIO_ENCAIXE:
                 continue
@@ -292,14 +334,14 @@ class Grafo:
         caminho.reverse(); troços.reverse()
         dist = sum(e["d"] for _, e in troços)
         cruz = sum(1 for n in caminho[1:-1] if len(self.adj.get(n, [])) >= 3)
-        seg = sum(self.segundos(e, perfil, de=n) for n, e in troços) + cruz * ATRASO_CRUZAMENTO.get(perfil, 6)
+        seg = soma(self.segundos(e, perfil, de=n) for n, e in troços) + cruz * ATRASO_CRUZAMENTO.get(perfil, 6)
         def geom_orientada(n, e):
             gm = e["geom"]
             return gm if e["a"] == n else list(reversed(gm))
         return {
             "existe": True, "explorados": exp_coords, **pontos,
             "custo": round(g[d], 1), "distancia": dist, "segundos": round(seg), "cruzamentos": cruz,
-            "subida": round(sum(max(0.0, self.declive(e, n)) * e["d"] for n, e in troços)),
+            "subida": round(soma(max(0.0, self.declive(e, n)) * e["d"] for n, e in troços)),
             "minutos": max(1, round(seg / 60)),
             "escadas": sum(1 for _, e in troços if self._escadas(e)),
             "obstaculos": sum(1 for _, e in troços if self.obstaculos.get(e.get("base", e["id"]))),
@@ -316,7 +358,7 @@ class Grafo:
         n, s = r["normal"], r["acessivel"]
         if n["existe"] and s["existe"]:
             # desvio medido ao MESMO ritmo (o do perfil): só conta o caminho extra, não a velocidade diferente
-            base = sum(self.segundos(dict(e, degraus=False), perfil, de=a) for a, e in n["_troços_obj"]) \
+            base = soma(self.segundos(dict(e, degraus=False), perfil, de=a) for a, e in n["_troços_obj"]) \
                 + n["cruzamentos"] * ATRASO_CRUZAMENTO.get(perfil, 6)
             r["desvio"] = {"metros": s["distancia"] - n["distancia"], "minutos": round((s["segundos"] - base) / 60, 1)}
         for v in r.values():

@@ -51,6 +51,11 @@ def igual(a, b, cam="", erros=None):
     elif isinstance(a, dict) and isinstance(b, dict):
         for k in set(a) | set(b):
             if k not in a or k not in b: erros.append(f"{cam}.{k}: falta num dos lados")
+            elif k == "explorados" and isinstance(a[k], list) and isinstance(b[k], list):
+                # A ordem dos explorados só serve para a animação. Dois cruzamentos com custos iguais até à
+                # 15.ª casa decimal podem sair por ordem trocada, porque o Python e o JavaScript calculam
+                # senos e cossenos com diferenças no último bit. Compara-se o conjunto, não a ordem.
+                igual(sorted(map(tuple, a[k])), sorted(map(tuple, b[k])), f"{cam}.{k}", erros)
             else: igual(a[k], b[k], f"{cam}.{k}", erros)
     elif isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         if len(a) != len(b): erros.append(f"{cam}: tamanho {len(a)} != {len(b)}")
@@ -84,6 +89,10 @@ if __name__ == "__main__":
         for c, p in (("degraus", .08), ("rampa", .03), ("elevador", .02), ("estreito", .2), ("degradado", .15)):
             if rnd.random() < p: e[c] = True
         if e.get("estreito") and rnd.random() < .5: e["largura"] = rnd.randint(60, 120)
+    for k, e in enumerate(sint["troços"][::9]):          # recolha a pé inventada: tem de ser aplicada igual nos dois
+        sint.setdefault("recolha", []).append({"a": e["b"], "b": e["a"], "degraus": k % 3 == 0, "rampa": k % 5 == 0,
+                                               "largura": [90, 150, 119.7][k % 3], "degradado": k % 4 == 0, "data": "2026-11-29"})
+    sint["recolha"].append({"a": "x", "b": "y", "degraus": True})   # troço que não existe: ignorado
     G = Grafo(dados_path(sint))
     reps = [{"id": str(i), "troço": rnd.randrange(len(G.troços)), "tipo": "Obras"} for i in range(25)]
     a = correr("dados reais", reais, [])

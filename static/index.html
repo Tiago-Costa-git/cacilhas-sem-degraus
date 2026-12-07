@@ -101,6 +101,23 @@ details{border-top:1px solid rgba(14,34,51,.08);padding:12px 20px}details summar
 .modal>div{padding:20px;max-width:380px;width:100%;animation:abre .3s var(--ease)}.modal h2{margin:0 0 4px;font-size:1.15rem}
 .modal label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
 .modal select,.modal textarea{font:inherit;font-size:.95rem;width:100%;padding:9px 11px;border:1px solid rgba(255,255,255,.9);border-radius:12px;background:rgba(255,255,255,.8)}
+/* «Ver como a IA decide»: visita guiada em 5 passos */
+.ia-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:12px 14px;background:linear-gradient(135deg,#6a4fb3,#4a3590);font-size:.98rem}
+.ia-btn:hover{box-shadow:0 6px 18px rgba(106,79,179,.35)}
+.ia-card{position:fixed;z-index:1200;left:444px;bottom:24px;width:min(560px,calc(100vw - 760px));min-width:380px;padding:18px 20px 16px;display:none;animation:abre .3s var(--ease)}
+.ia-card.on{display:block}
+.ia-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ia-passo{font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6a4fb3}
+.ia-pts{display:flex;gap:5px;margin-left:auto}.ia-pts i{width:8px;height:8px;border-radius:50%;background:rgba(106,79,179,.25)}.ia-pts i.on{background:#6a4fb3}
+.ia-card h2{margin:0 0 6px;font-size:1.2rem}.ia-card p{margin:0 0 8px;font-size:.95rem;line-height:1.45}
+.ia-cont{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px}.ia-cont b{font-size:2rem;color:#6a4fb3;font-variant-numeric:tabular-nums}
+.ia-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 8px;font-size:.86rem}.ia-leg span{display:flex;align-items:center;gap:6px}.ia-leg i{width:22px;height:5px;border-radius:3px;display:inline-block}
+.ia-barra{display:grid;grid-template-columns:76px 1fr 44px;align-items:center;gap:8px;font-size:.86rem;margin:4px 0}.ia-barra div{height:12px;border-radius:6px;transition:width .8s var(--ease)}
+.ia-form{font-family:Georgia,serif;font-size:.92rem;background:rgba(106,79,179,.1);border-radius:10px;padding:6px 10px;margin:4px 0 8px}
+.ia-acoes{display:flex;gap:8px;margin-top:10px}.ia-acoes .btn:last-child{margin-left:auto}
+.ia-x{border:0;background:none;font-size:1.3rem;line-height:1;color:var(--mut);padding:0 2px;margin-left:8px}
+.ia-esc{width:22px;height:22px;border-radius:50%;background:#d23b46;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 3px #fff,0 2px 8px #0006}
+.rec-fab{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:850;display:none}
+@media(max-width:820px){.ia-card{left:8px;right:8px;bottom:8px;width:auto;min-width:0;max-height:52vh;overflow:auto}body.ia-on .painel,body.ia-on .fab{display:none}.rec-fab{bottom:auto;top:60px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="mapa"></div>
@@ -111,12 +128,13 @@ details{border-top:1px solid rgba(14,34,51,.08);padding:12px 20px}details summar
  <div class="sec"><p class="lbl">Percurso</p>
   <div class="campo"><span class="badge" style="background:var(--nor)">A</span><div class="busca"><input id="qa" placeholder="De onde? Rua, paragem ou local" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="la"><button class="x" id="xa" aria-label="Apagar origem">×</button><div class="lista glass" id="la" role="listbox"></div></div></div>
   <div class="campo"><span class="badge" style="background:var(--sem)">B</span><div class="busca"><input id="qb" placeholder="Para onde?" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lb"><button class="x" id="xb" aria-label="Apagar destino">×</button><div class="lista glass" id="lb" role="listbox"></div></div></div>
-  <div class="mini"><button id="troca">⇅ Trocar</button><button id="gps">◎ A minha localização</button></div>
+  <div class="mini"><button id="troca">⇅ Trocar</button><button id="gps">◎ A minha localização</button><button id="demo">▶ Exemplo</button></div>
   <p class="dica" id="dica">Escreve o nome de uma rua, paragem ou loja, ou toca no mapa.</p></div>
  <div class="sec" id="resultado">
   <div class="res"><div class="r"><div class="t"><i style="background:var(--nor)"></i>Mais curta (a pé)</div><div class="big" id="tn">–</div><div class="mut" id="dn">&nbsp;</div></div>
    <div class="r s"><div class="t"><i style="background:var(--sem)"></i><span id="nperf">Acessível</span></div><div class="big" id="ts">–</div><div class="mut" id="ds">&nbsp;</div></div></div>
   <div class="stats"><div class="stat"><b id="mais">–</b><span class="mut">min de desvio</span></div><div class="stat"><b id="esc">–</b><span class="mut">escadas evitadas</span></div><div class="stat"><b id="obs">–</b><span class="mut">obstáculos</span></div></div>
+  <button class="btn ia-btn" id="bia" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg>Ver como a IA decide</button>
   <div class="exp" id="exp"></div>
   <ol class="passos" id="passos"></ol>
   <div class="acoes"><button class="btn lite" id="svA" disabled>Street View de A</button><button class="btn lite" id="svB" disabled>Street View de B</button><button class="btn lite" id="limpa">Limpar</button></div>
@@ -137,7 +155,23 @@ details{border-top:1px solid rgba(14,34,51,.08);padding:12px 20px}details summar
  <label class="tog">Paragens<input type="checkbox" id="cPoi" checked></label>
  <label class="tog">Escadas<input type="checkbox" id="cEsc"></label>
  <label class="tog">Rede pedonal<input type="checkbox" id="cRede"></label>
+ <label class="tog"><span>Confirmados a pé (<span id="nconf">0</span>)</span><input type="checkbox" id="cConf"></label>
 </div>
+<div class="ia-card glass" id="iacard" role="dialog" aria-labelledby="iatit" aria-live="polite">
+ <div class="ia-top"><span class="ia-passo" id="iapasso">Passo 1 de 5</span><span class="ia-pts" id="iapts"></span><button class="ia-x" id="iax" aria-label="Fechar">×</button></div>
+ <h2 id="iatit"></h2><div id="iacorpo"></div>
+ <div class="ia-acoes"><button class="btn lite" id="iaant">Anterior</button><button class="btn" id="iaseg">Seguinte</button></div>
+</div>
+<button class="btn rec-fab" id="recexp">Exportar recolha (0)</button>
+<div class="modal" id="mrec" role="dialog" aria-modal="true" aria-labelledby="rt"><div class="glass">
+ <h2 id="rt">Recolha a pé</h2><p class="mut" id="rrua"></p>
+ <label for="rdeg">Tem degraus ou escadas?</label><select id="rdeg"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+ <label for="rram">Tem rampa ou passeio rebaixado que evite os degraus?</label><select id="rram"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+ <label for="rele">Tem elevador?</label><select id="rele"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+ <label for="rlar">Largura livre do passeio (cm, medida no ponto mais estreito)</label><input id="rlar" type="number" min="0" max="2000" step="5" placeholder="ex.: 110" style="font:inherit;width:100%;padding:9px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.8)">
+ <label for="rdgr">Piso degradado (buracos, pedras soltas, raízes)?</label><select id="rdgr"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+ <label for="rnota">Nota (opcional, sem dados pessoais)</label><textarea id="rnota" maxlength="200" rows="2" placeholder="Ex.: pilaretes a meio do passeio"></textarea>
+ <div class="acoes"><button class="btn" id="rgua">Guardar</button><button class="btn lite" id="rcan">Cancelar</button></div></div></div>
 <div class="banner glass" id="banner">Toca na rua onde está o obstáculo · Esc para cancelar</div>
 <button class="fab glass" id="rep"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5" stroke-linecap="round"/></svg>Reportar obstáculo</button>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="glass">
@@ -151,9 +185,10 @@ details{border-top:1px solid rgba(14,34,51,.08);padding:12px 20px}details summar
  <h2 id="st">Sobre o Cacilhas Sem Degraus</h2>
  <p>Este site é o <b>início de um projeto</b>: um protótipo feito por estudantes, que ainda está a ser construído e testado. Não é um serviço oficial nem uma aplicação terminada.</p>
  <h3>O que já faz</h3>
- <p>Compara a rota mais curta a pé com a melhor rota para quem anda de cadeira de rodas, de muletas, com um carrinho de bebé ou com mobilidade reduzida, em Cacilhas (Almada).</p>
+ <p>Compara a rota mais curta a pé com a melhor rota para quem anda de cadeira de rodas, de muletas, com um carrinho de bebé ou com mobilidade reduzida, em Cacilhas e no centro de Almada (do Ginjal e Almada Velha até à Praça S. João Baptista).</p>
  <h3>Limitações importantes</h3>
  <ul>
+  <li><b>Troços confirmados a pé pela equipa: <span id="sconf">0</span> de <span id="stot">0</span>.</b> Os restantes vêm só do OpenStreetMap.</li>
   <li><b>Muitas ruas ainda não têm dados.</b> A rede vem do OpenStreetMap e a maioria dos troços não tem informação sobre a largura do passeio, rampas, degraus ou estado do piso. Quando falta essa informação, o algoritmo trata o troço como se <b>não tivesse obstáculos</b>.</li>
   <li>Por isso, nessas ruas a capacidade de calcular uma rota realmente acessível é <b>pequena</b>: a rota sugerida pode ter obstáculos que o site não conhece.</li>
   <li>Tempos, velocidades e inclinações são <b>estimativas</b>, ainda por calibrar com a recolha de dados a pé.</li>
@@ -175,6 +210,7 @@ const CURTO={cadeira_manual:"Cadeira manual",cadeira_eletrica:"Cadeira elétrica
 const TIPO_POI={ferry:"barco",metro:"metro",comboio:"comboio",autocarro:"autocarro"};
 const CATS={comer:["Comer","#e8892b"],saude:["Saúde","#d23b46"],lojas:["Lojas","#7a5af5"],servicos:["Serviços","#2f6fe4"],lazer:["Lazer","#2e9e4f"],educacao:["Escolas","#b07d12"],alojamento:["Alojamento","#8a6d5a"],outro:["Outros","#6b7f8a"]};
 const reduz=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let OBS=new Set(),IA={passo:0,tok:0,nDij:null,nAst:null},REC={on:new URLSearchParams(location.search).has("recolha"),lista:{},atual:null};
 let G,E={},map,S=[null,null],R=null,anim=0,perfil="cadeira_manual",modoRep=false,repPonto=null,IDX=[],L_={},catOn={},fundoAtual=null,svgR;
 const semEsc=e=>e.degraus&&!(e.rampa||e.elevador);
 const generico=n=>!n||/^[a-z_]+$/.test(n)||/^\d+$/.test(n);
@@ -205,27 +241,34 @@ async function init(){
  G["troços"].forEach(e=>{if(semEsc(e))L.polyline(e.geom,{color:C.esc,weight:4,dashArray:"3 5",interactive:false}).addTo(L_.esc);
   else if(e.degraus)L.polyline(e.geom,{color:C.ele,weight:4,dashArray:"2 5",interactive:false}).addTo(L_.esc);
   else L.polyline(e.geom,{color:"#56707f",weight:2,opacity:.45,interactive:false}).addTo(L_.rede)});
+ L_.conf=L.layerGroup();const conf=G["troços"].filter(e=>e.confirmado);
+ conf.forEach(e=>L.polyline(e.geom,{color:"#1f9d55",weight:6,opacity:.85}).bindTooltip("Confirmado a pé"+(e.confirmado!=="sim"?" em "+e.confirmado:""),{sticky:true,className:"poi"}).addTo(L_.conf));
+ $("nconf").textContent=$("sconf").textContent=conf.length;$("stot").textContent=G["troços"].length;
+ L.ia=L.layerGroup().addTo(map);
  L.rota=L.layerGroup().addTo(map);L.exp=L.layerGroup().addTo(map);L.obst=L.layerGroup().addTo(map);L.pins=L.layerGroup().addTo(map);
  G.pois.forEach(p=>L.circleMarker([p.lat,p.lon],{radius:5,color:"#fff",weight:2,fillColor:"#2c4a5e",fillOpacity:1}).addTo(L_.poi).bindTooltip(p.nome,{direction:"top",offset:[0,-6],className:"poi"}).on("click",ev=>{L.DomEvent.stop(ev);if(modoRep)return reportarEm(ev.latlng);escolhe({lat:p.lat,lon:p.lon,nome:p.nome})}));
  locais();
- [["cEsc","esc"],["cRede","rede"],["cPoi","poi"]].forEach(([c,k])=>$(c).onchange=()=>$(c).checked?L_[k].addTo(map):map.removeLayer(L_[k]));
+ [["cEsc","esc"],["cRede","rede"],["cPoi","poi"],["cConf","conf"]].forEach(([c,k])=>$(c).onchange=()=>$(c).checked?L_[k].addTo(map):map.removeLayer(L_[k]));
  $("cLoc").onchange=()=>{const on=$("cLoc").checked;$("cats").classList.toggle("on",on);on?L_.loc.addTo(map):map.removeLayer(L_.loc)};
  document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>fundo(b.dataset.f));
  $("bcam").onclick=()=>{const a=$("camadas").classList.toggle("aberto");$("bcam").setAttribute("aria-expanded",a);requestAnimationFrame(moveInd)};requestAnimationFrame(moveInd);
- ["camadas","rep","banner","bcam"].forEach(i=>{L.DomEvent.disableClickPropagation($(i));L.DomEvent.disableScrollPropagation($(i))});
+ ["camadas","rep","banner","bcam","iacard","recexp"].forEach(i=>{L.DomEvent.disableClickPropagation($(i));L.DomEvent.disableScrollPropagation($(i))});
  indice();busca("qa","la","xa",0);busca("qb","lb","xb",1);
  G.tipos_obstaculo.forEach(t=>{const o=el("option",t);o.value=t;$("mtipo").append(o)});
- map.on("click",async ev=>{if(modoRep)return reportarEm(ev.latlng);
+ map.on("click",async ev=>{if(modoRep)return reportarEm(ev.latlng);if(REC.on)return recolhaEm(ev.latlng);
   const r=await api(`api/encaixar?lat=${ev.latlng.lat}&lon=${ev.latlng.lng}`);
   if(r.erro||r.distancia_clique>80){$("dica").textContent="Esse ponto fica longe de qualquer rua registada. Toca mais perto de uma rua.";return}
   escolhe({lat:r.lat,lon:r.lon,clique:[ev.latlng.lat,ev.latlng.lng],afast:r.distancia_clique,rua:r.rua})});
  map.on("zoomend",()=>map.getContainer().classList.toggle("zoom-alto",map.getZoom()>=18));
- $("limpa").onclick=limpa;$("ver").onclick=algoritmo;
+ $("limpa").onclick=limpa;$("ver").onclick=()=>abreIA(2);$("bia").onclick=()=>abreIA(0);$("demo").onclick=demo;
+ $("iax").onclick=fechaIA;$("iaant").onclick=()=>passoIA(IA.passo-1);$("iaseg").onclick=()=>passoIA(IA.passo+1>=IA_PASSOS.length?0:IA.passo+1);
+ for(let k=0;k<5;k++)$("iapts").append(el("i"));
+ iniciaRecolha();
  $("troca").onclick=()=>{if(!S[0]&&!S[1])return;S=[S[1],S[0]];mostraNomes();pins();if(S[0]&&S[1])atualiza()};
  $("gps").onclick=gps;$("svA").onclick=()=>S[0]&&sv(S[0]);$("svB").onclick=()=>S[1]&&sv(S[1]);
  [$("alpha"),$("beta"),$("alg")].forEach(i=>i.onchange=()=>S[0]&&S[1]&&atualiza());
  $("rep").onclick=()=>modo(!modoRep);$("mcan").onclick=fechaModal;$("menv").onclick=enviaReporte;
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){fechaModal();fechaSobre();modo(false)}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){fechaModal();fechaSobre();modo(false);fechaIA();$("mrec").style.display="none"}});
  $("bsobre").onclick=abreSobre;$("sfecha").onclick=fechaSobre;$("sobre").onclick=e=>{if(e.target.id==="sobre")fechaSobre()};
  let visto=false;try{visto=localStorage.getItem("csd_sobre_visto")==="1"}catch(_){}if(!visto)abreSobre();
  carregaReportes()}
@@ -267,7 +310,7 @@ function busca(inp,lst,xb,i){const q=$(inp),l=$(lst),x=$(xb);let sel=-1,res=[];
  const mostra=()=>{const t=norm(q.value.trim());x.style.display=q.value?"block":"none";l.innerHTML="";sel=-1;
   if(!t){fecha();return}const palavras=t.split(/\s+/);
   res=IDX.filter(r=>palavras.every(w=>r.k.includes(w))).sort((a,b)=>(a.k.startsWith(t)?0:1)-(b.k.startsWith(t)?0:1)||a.nome.length-b.nome.length).slice(0,8);
-  if(!res.length)l.append(el("div","Não encontrei na zona do mapa (Cacilhas). Toca no mapa para escolher o ponto.","vazio"));
+  if(!res.length)l.append(el("div","Não encontrei na zona do mapa (Cacilhas e Almada centro). Toca no mapa para escolher o ponto.","vazio"));
   res.forEach(r=>{const d=el("div");d.setAttribute("role","option");d.append(el("span",r.nome),el("small",r.tipo));d.onmousedown=ev=>{ev.preventDefault();escolheR(r)};l.append(d)});
   l.style.display="block";q.setAttribute("aria-expanded","true")};
  const escolheR=async r=>{fecha();q.value=r.nome;x.style.display="block";
@@ -282,10 +325,10 @@ function mostraNomes(){[["qa","xa"],["qb","xb"]].forEach(([q,x],i)=>{$(q).value=
 function gps(){if(!navigator.geolocation){$("dica").textContent="Este browser não dá a localização.";return}
  $("dica").textContent="A obter a tua localização…";
  navigator.geolocation.getCurrentPosition(async p=>{const r=await api(`api/encaixar?lat=${p.coords.latitude}&lon=${p.coords.longitude}`);
-  if(r.erro||r.distancia_clique>80){$("dica").textContent="Estás fora da zona do mapa (Cacilhas).";return}
+  if(r.erro||r.distancia_clique>80){$("dica").textContent="Estás fora da zona do mapa (Cacilhas e Almada centro).";return}
   escolhe({lat:r.lat,lon:r.lon,nome:"A minha localização"},0);map.flyTo([r.lat,r.lon],18)},()=>{$("dica").textContent="Não foi possível obter a localização (autorização recusada?)."},{enableHighAccuracy:true,timeout:10000})}
 // ---------- rotas ----------
-function limpaRes(){["tn","ts","mais","esc","obs"].forEach(i=>$(i).textContent="–");$("dn").innerHTML=$("ds").innerHTML="&nbsp;";$("exp").style.display=$("passos").style.display="none";$("ver").disabled=true}
+function limpaRes(){["tn","ts","mais","esc","obs"].forEach(i=>$(i).textContent="–");$("dn").innerHTML=$("ds").innerHTML="&nbsp;";$("exp").style.display=$("passos").style.display="none";$("ver").disabled=$("bia").disabled=true;fechaIA()}
 function limpa(){anim++;S=[null,null];R=null;L.rota.clearLayers();L.exp.clearLayers();pins();mostraNomes();limpaRes();
  $("dica").textContent="Escreve o nome de uma rua, paragem ou loja, ou toca no mapa.";map.closePopup()}
 function pins(){L.pins.clearLayers();S.forEach((p,i)=>{if(!p)return;
@@ -307,7 +350,7 @@ function desenha(geoms,opt,clique){const pts=[];geoms.forEach(g=>g.forEach(p=>{c
  const l=L.polyline(pts,{...opt,renderer:svgR,lineCap:"round",lineJoin:"round"}).addTo(L.rota);if(clique)l.on("click",clique);
  const path=l.getElement&&l.getElement();if(path&&!reduz){const len=path.getTotalLength();path.style.strokeDasharray=len;path.style.strokeDashoffset=len;path.getBoundingClientRect();
   path.style.transition="stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)";path.style.strokeDashoffset=0;setTimeout(()=>{path.style.strokeDasharray="";path.style.transition=""},1100)}return l}
-async function atualiza(){const eu=++anim;const r=await calcula();if(eu!==anim)return;R=r;if(R.erro){$("dica").textContent=R.erro;return}
+async function atualiza(){fechaIA();const eu=++anim;const r=await calcula();if(eu!==anim)return;R=r;if(R.erro){$("dica").textContent=R.erro;return}
  const n=R.normal,s=R.acessivel;L.rota.clearLayers();L.exp.clearLayers();map.closePopup();
  const all=[n,s].filter(r=>r.existe).flatMap(r=>r["troços"].flatMap(t=>t.geom));
  if(all.length)map.flyToBounds(L.latLngBounds(all),{paddingTopLeft:[innerWidth>820?430:20,40],paddingBottomRight:[innerWidth>820?290:20,innerWidth>820?40:Math.round(innerHeight*.6)],maxZoom:19,duration:reduz?0:.7});
@@ -322,20 +365,112 @@ async function atualiza(){const eu=++anim;const r=await calcula();if(eu!==anim)r
  conta("tn",n.existe?n.segundos:null);conta("ts",s.existe?s.segundos:null);popIn("resultado");
  $("dn").textContent=n.existe?n.distancia+" m"+(n.subida>=5?` · sobe ${n.subida} m`:""):"";
  $("ds").textContent=s.existe?s.distancia+" m"+(s.subida>=5?` · sobe ${s.subida} m`:""):"";
- $("mais").textContent=R.desvio?(R.desvio.minutos<=0.05?"0":"+"+R.desvio.minutos.toFixed(1)):"–";$("esc").textContent=n.existe&&s.existe?Math.max(0,n.escadas-s.escadas):"–";$("obs").textContent=s.existe?s.obstaculos:"–";
+ $("mais").textContent=R.desvio?(R.desvio.minutos<=0.05?"0":"+"+R.desvio.minutos.toFixed(1).replace(".",",")):"–";$("esc").textContent=n.existe&&s.existe?Math.max(0,n.escadas-s.escadas):"–";$("obs").textContent=s.existe?s.obstaculos:"–";
  const x=$("exp");x.style.display="block";
  x.textContent=!s.existe?"Não existe percurso para este perfil entre estes pontos com os dados atuais. Pode faltar uma rampa ou um elevador nos dados: se conheces um, reporta-o."
+  :s.escadas>0?`Atenção: esta rota tem ${s.escadas} troço${s.escadas>1?"s":""} de escadas. Com este perfil as escadas são evitadas, mas não proibidas: só ficam na rota quando a alternativa é muito mais longa. A procurar uma rota sem nenhuma escada…`
   :R.desvio&&R.desvio.metros>10?`Para evitar escadas, subidas ou obstáculos, esta rota anda mais ${R.desvio.metros} m.`
   :"As duas rotas coincidem: a diferença de tempo vem só do ritmo.";
  const ol=$("passos");ol.innerHTML="";if(s.existe){passos(s).forEach((p,k)=>{const li=el("li");li.style.animationDelay=(k*50)+"ms";li.append(el("span",k+1,"n"));const t=el("div");t.append(el("span",p.nome+" · "+p.d+" m"));p.tags.forEach(g=>t.append(el("span",g,"tag")));li.append(t);ol.append(li)});ol.style.display="block"}
- $("ver").disabled=false}
-async function algoritmo(){const b=$("ver"),eu=++anim,info=[];b.disabled=true;
- for(const [alg,nome,cor] of [["dijkstra","Dijkstra","#6a4fb3"],["astar","A*","#d1495b"]]){
-  const r=(await calcula(alg)).acessivel;L.exp.clearLayers();$("alginfo").textContent=[...info,nome+"…"].join(" · ");
-  const pausa=Math.max(8,Math.min(200,3000/r.explorados.length));
-  for(const c of r.explorados){if(eu!==anim)return;L.circleMarker(c,{radius:6,color:cor,weight:2,fillColor:cor,fillOpacity:.35,interactive:false}).addTo(L.exp);await new Promise(t=>setTimeout(t,pausa))}
-  info.push(nome+" explorou "+r.explorados.length+" nós");await new Promise(t=>setTimeout(t,600))}
- $("alginfo").textContent=info.join(" · ")+". Mesma rota; o A* usa a distância em linha reta ao destino para explorar menos.";b.disabled=false}
+ $("ver").disabled=$("bia").disabled=!s.existe;
+ if(s.existe&&s.escadas>0)semEscadas(s)}
+// Perfis que só "evitam" escadas (muletas, mobilidade reduzida): diz se existe rota sem nenhuma escada e quanto mais longa é.
+// Usa o perfil "carrinho de bebé", que proíbe escadas, só para medir a distância.
+async function semEscadas(s){const eu=anim,q=new URLSearchParams({origem:ref(S[0]),destino:ref(S[1]),perfil:"carrinho",algoritmo:"dijkstra"});
+ const r=await api("api/rota?"+q);if(eu!==anim||!r||r.erro)return;const a=r.acessivel,x=$("exp");
+ x.textContent=`Atenção: esta rota tem ${s.escadas} troço${s.escadas>1?"s":""} de escadas. Com este perfil as escadas são evitadas, mas não proibidas. `+
+  (a&&a.existe?`Sem nenhuma escada, o caminho mais curto tem ${a.distancia} m (mais ${Math.max(0,a.distancia-s.distancia)} m). Se não podes mesmo subir escadas, escolhe o perfil Cadeira ou Carrinho, que as proíbem.`
+   :"Com os dados atuais não existe nenhum caminho sem escadas entre estes dois pontos.")}
+// ---------- «Ver como a IA decide»: visita guiada ----------
+const espera=ms=>new Promise(t=>setTimeout(t,ms));
+const IA_PASSOS=[iaGrafo,iaCustos,iaPesquisa,iaDecisao,iaAstar];
+function abreIA(k){if(!R||!R.acessivel||!R.acessivel.existe)return;IA.nDij=IA.nAst=null;$("iacard").classList.add("on");document.body.classList.add("ia-on");
+ const pts=[R.normal,R.acessivel].filter(r=>r.existe).flatMap(r=>r["troços"].flatMap(t=>t.geom)),tel=innerWidth<=820;   // deixa a rota à vista, acima do cartão
+ map.flyToBounds(L.latLngBounds(pts).pad(.08),{paddingTopLeft:[tel?20:440,tel?60:30],paddingBottomRight:[tel?20:290,tel?Math.round(innerHeight*.55):330],maxZoom:18,duration:reduz?0:.6});
+ passoIA(k||0)}
+function fechaIA(){if(!$("iacard")||!$("iacard").classList.contains("on"))return;IA.tok++;$("iacard").classList.remove("on");document.body.classList.remove("ia-on");L.ia.clearLayers();L.exp.clearLayers();if(!map.hasLayer(L.rota))L.rota.addTo(map)}
+function passoIA(k){k=Math.max(0,Math.min(IA_PASSOS.length-1,k));IA.passo=k;const tok=++IA.tok;
+ L.ia.clearLayers();L.exp.clearLayers();k>=3?(!map.hasLayer(L.rota)&&L.rota.addTo(map)):map.removeLayer(L.rota);
+ $("iapasso").textContent=`Passo ${k+1} de ${IA_PASSOS.length}`;[...$("iapts").children].forEach((i,n)=>i.classList.toggle("on",n<=k));
+ $("iaant").disabled=k===0;$("iaseg").textContent=k===IA_PASSOS.length-1?"Recomeçar":"Seguinte";$("iacorpo").innerHTML="";
+ IA_PASSOS[k](tok,$("iacorpo"))}
+const viva=tok=>tok===IA.tok;
+function iaTexto(c,tit,...ps){$("iatit").textContent=tit;ps.forEach(t=>{const p=el("p");p.innerHTML=t;c.append(p)})}
+function iaContador(c,txt){const d=el("div",null,"ia-cont");const b=el("b","0");d.append(b,el("span",txt,"mut"));c.append(d);return b}
+// 1. o grafo
+function iaGrafo(tok,c){const nos=new Map();G["troços"].forEach(e=>{L.polyline(e.geom,{color:"#56707f",weight:2,opacity:.55,interactive:false}).addTo(L.ia);
+  [e.geom[0],e.geom[e.geom.length-1]].forEach(p=>nos.set(p[0].toFixed(6)+","+p[1].toFixed(6),p))});
+ nos.forEach(p=>L.circleMarker(p,{radius:3,color:"#0e2233",weight:1,fillColor:"#0e2233",fillOpacity:.9,interactive:false}).addTo(L.ia));
+ iaTexto(c,"Para a IA, esta zona é um grafo",`<b>${nos.size} cruzamentos</b> (os pontos) ligados por <b>${G["troços"].length} troços de rua</b> (as linhas), tirados do OpenStreetMap.`,
+  "A IA não «vê» o mapa: pensa nestas ligações e no que sabe de cada troço (distância, escadas, rampas, largura do passeio, piso).")}
+// 2. o custo de cada troço depende do perfil
+function iaCustos(tok,c){const P=G.perfis[perfil],cont={ok:0,caro:0,proib:0};
+ G["troços"].forEach(e=>{const esc=semEsc(e),proib=esc&&P.escadas==="proibido",caro=!proib&&((esc&&P.escadas==="evitar")||e.estreito||e.degradado||OBS.has(e.id));
+  const k=proib?"proib":caro?"caro":"ok";cont[k]++;
+  L.polyline(e.geom,{color:{ok:"#0b8a74",caro:"#f0a020",proib:"#d23b46"}[k],weight:k==="ok"?2.5:5,opacity:k==="ok"?.6:.95,dashArray:k==="proib"?"4 6":null,interactive:false}).addTo(L.ia)});
+ iaTexto(c,"Cada troço tem um custo para ti",`O custo depende de como te deslocas. Perfil escolhido: <b>${P.nome}</b>.`);
+ const f=el("div",null,"ia-form");f.textContent="custo = distância × (1 + α·estreito + β·degradado)";c.append(f);
+ const lg=el("div",null,"ia-leg");[["#0b8a74","custo normal",cont.ok],["#f0a020","mais caro",cont.caro],["#d23b46","proibido (custo ∞)",cont.proib]].forEach(([cor,t,n])=>{const s=el("span");const i=el("i");i.style.background=cor;s.append(i,el("span",`${t}: ${n}`));lg.append(s)});c.append(lg);
+ const p=el("p");p.innerHTML=P.escadas==="proibido"?`Para este perfil, os <b>${cont.proib} troços com escadas</b> sem rampa nem elevador têm custo infinito: é como se não existissem.`
+  :P.escadas==="evitar"?"Para este perfil, as escadas não são proibidas, mas custam 4 a 6 vezes mais: só são usadas se não houver alternativa.":"Para quem anda a pé, as escadas custam o mesmo que qualquer rua.";c.append(p)}
+// 3. a pesquisa
+async function anima(tok,pts,cor,cont){// no máximo ~4 s, mesmo com milhares de cruzamentos: desenha vários por passo
+ const passos=Math.min(pts.length,225),lote=Math.ceil(pts.length/Math.max(1,passos)),pausa=reduz?0:Math.max(16,Math.min(120,3600/Math.max(1,passos)));
+ for(let i=0;i<pts.length;i+=lote){if(!viva(tok))return false;
+  for(const p of pts.slice(i,i+lote))L.circleMarker(p,{radius:6,color:cor,weight:2,fillColor:cor,fillOpacity:.35,interactive:false}).addTo(L.exp);
+  cont.textContent=Math.min(i+lote,pts.length);if(pausa)await espera(pausa)}return true}
+async function iaPesquisa(tok,c){iaTexto(c,"A pesquisa: algoritmo de Dijkstra","Parte de A e visita sempre o cruzamento <b>mais barato</b> que ainda não visitou, somando os custos pelo caminho.");
+ const n=iaContador(c,"cruzamentos visitados");const fim=el("p");c.append(fim);
+ const r=(await calcula("dijkstra")).acessivel;if(!viva(tok)||!r.existe)return;IA.nDij=r.explorados.length;
+ if(await anima(tok,r.explorados,"#6a4fb3",n)){L.polyline(r["troços"].flatMap(t=>t.geom),{color:C.sem,weight:6,opacity:.9,interactive:false}).addTo(L.ia);
+  fim.innerHTML="Quando chega a B, pára: nesse momento <b>tem a garantia</b> de que não existe caminho mais barato. É esta a decisão da IA."}}
+// 4. a decisão
+function iaDecisao(tok,c){const n=R.normal,s=R.acessivel,P=G.perfis[perfil];let nEsc=0;
+ if(n.existe)n["troços"].forEach(t=>{const e=E[t.id];if(!e||!semEsc(e))return;nEsc++;const g=t.geom[Math.floor(t.geom.length/2)];
+  L.marker(g,{interactive:false,icon:L.divIcon({className:"",html:'<div class="ia-esc">✕</div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(L.ia)
+   .bindTooltip(P.escadas==="proibido"?"Escadas: custo ∞ para este perfil":"Escadas: custo mais alto",{permanent:true,direction:"top",offset:[0,-12],className:"poi"})});
+ const mais=R.desvio?Math.max(0,R.desvio.minutos):0,dm=s.distancia-n.distancia;
+ iaTexto(c,"A decisão: duas rotas, duas respostas",
+  `<span style="color:${C.nor};font-weight:700">Laranja</span>: a mais curta a pé, ${n.distancia} m${nEsc?`, com <b>${nEsc} troço${nEsc>1?"s":""} de escadas</b> (✕)`:""}.`,
+  `<span style="color:${C.sem};font-weight:700">Verde</span>: a melhor para <b>${P.nome.toLowerCase()}</b>, ${s.distancia} m${dm>10?` (mais ${dm} m, +${mais.toFixed(1).replace(".",",")} min)`:""}.`,
+  nEsc&&P.escadas==="proibido"?"Para a IA, o caminho laranja custa infinito com este perfil. Por isso escolheu o verde, mesmo sendo mais comprido."
+  :s.escadas>0?`Com este perfil as escadas não são proibidas: custam ${P.p_escadas||"várias"} vezes mais do que uma rua plana. Aqui o desvio para as evitar ficava ainda mais caro, por isso a IA manteve ${s.escadas>1?"esses troços":"esse troço"} de escadas.`:dm>10?"A rota verde evita troços mais caros para este perfil (passeios estreitos, piso degradado, subidas ou obstáculos).":"Aqui as duas rotas coincidem: o caminho mais curto já serve este perfil.")}
+// 5. Dijkstra ou A*
+async function iaAstar(tok,c){iaTexto(c,"Dijkstra ou A*?","O A* faz o mesmo, mas usa uma pista: a <b>distância em linha reta até B</b>. Assim visita primeiro os cruzamentos que estão no caminho certo.");
+ const n=iaContador(c,"cruzamentos visitados pelo A*");const bar=el("div");c.append(bar);const fim=el("p");c.append(fim);
+ if(IA.nDij==null){const d=(await calcula("dijkstra")).acessivel;if(!viva(tok))return;IA.nDij=d.explorados.length}
+ const r=(await calcula("astar")).acessivel;if(!viva(tok)||!r.existe)return;IA.nAst=r.explorados.length;
+ if(!await anima(tok,r.explorados,"#d1495b",n))return;
+ const mx=Math.max(IA.nDij,IA.nAst,1);[["Dijkstra",IA.nDij,"#6a4fb3"],["A*",IA.nAst,"#d1495b"]].forEach(([t,v,cor])=>{const l=el("div",null,"ia-barra");const b=el("div");b.style.background=cor;b.style.width="0";l.append(el("span",t),b,el("b",String(v)));bar.append(l);requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=(100*v/mx)+"%"))});
+ const pct=Math.round(100*(1-IA.nAst/IA.nDij));
+ fim.innerHTML=(pct>0?`<b>Mesma rota, ${pct}% menos trabalho.</b> `:"<b>Mesma rota.</b> ")+"É IA porque <b>decide</b>: compara centenas de alternativas com regras de custo e escolhe a melhor para ti. Não aprende com exemplos: calcula."}
+// exemplo para a banca
+function demo(){const po=n=>G.pois.find(p=>p.nome===n),a=po("Cacilhas (Terminal)")||G.pois[0],b=po("Avenida 25 de Abril")||G.pois[G.pois.length-1];
+ perfil="cadeira_manual";document.querySelectorAll(".perfil").forEach(x=>x.setAttribute("aria-pressed",x.title===G.perfis[perfil].nome));$("nperf").textContent=G.perfis[perfil].nome;
+ limpa();escolhe({lat:a.lat,lon:a.lon,nome:a.nome},0);escolhe({lat:b.lat,lon:b.lon,nome:b.nome},1)}
+// ---------- recolha a pé (só com ?recolha=1 no endereço) ----------
+function iniciaRecolha(){if(!REC.on)return;try{REC.lista=JSON.parse(localStorage.getItem("csd_recolha")||"{}")||{}}catch(_){REC.lista={}}
+ L_.rec=L.layerGroup().addTo(map);$("banner").textContent="Modo recolha a pé: toca num troço para registar o que viste no local";$("banner").style.display="block";
+ $("recexp").style.display="block";$("recexp").onclick=exportaRecolha;$("rgua").onclick=guardaRecolha;$("rcan").onclick=()=>$("mrec").style.display="none";
+ $("rep").style.display="none";$("cConf").checked=true;L_.conf.addTo(map);desenhaRecolha()}
+function desenhaRecolha(){L_.rec.clearLayers();const ids=Object.values(REC.lista);
+ G["troços"].forEach(e=>{if(REC.lista[[String(e.a),String(e.b)].sort().join("|")])L.polyline(e.geom,{color:"#2f6fe4",weight:7,opacity:.8,interactive:false}).addTo(L_.rec)});
+ $("recexp").textContent=`Exportar recolha (${ids.length} ${ids.length===1?"novo":"novos"})`}
+async function recolhaEm(ll){const r=await api(`api/encaixar?lat=${ll.lat}&lon=${ll.lng}`);
+ if(r.erro||r.distancia_clique>40){$("dica").textContent="Toca mesmo em cima da rua que estás a registar.";return}
+ const e=E[r["troço"]];if(!e)return;const k=[String(e.a),String(e.b)].sort().join("|"),v=REC.lista[k]||{};REC.atual=e;
+ $("rrua").textContent=(generico(e.nome)?"Passeio ou caminho pedonal":e.nome)+" · "+e.d+" m"+(e.confirmado?" · já confirmado a pé":"");
+ const sn=x=>x===true?"sim":x===false?"nao":"";$("rdeg").value=sn(v.degraus);$("rram").value=sn(v.rampa);$("rele").value=sn(v.elevador);$("rdgr").value=sn(v.degradado);
+ $("rlar").value=v.largura||"";$("rnota").value=v.nota||"";$("mrec").style.display="flex";$("rdeg").focus()}
+function guardaRecolha(){const e=REC.atual;if(!e)return;const b=x=>x==="sim"?true:x==="nao"?false:undefined;
+ const r={a:String(e.a),b:String(e.b),nome:e.nome,data:new Date().toISOString().slice(0,10)};
+ [["degraus","rdeg"],["rampa","rram"],["elevador","rele"],["degradado","rdgr"]].forEach(([c,i])=>{const v=b($(i).value);if(v!==undefined)r[c]=v});
+ const lg=parseInt($("rlar").value,10);if(lg>0&&lg<=2000)r.largura=lg;const nota=$("rnota").value.trim().slice(0,200);if(nota)r.nota=nota;
+ REC.lista[[r.a,r.b].sort().join("|")]=r;try{localStorage.setItem("csd_recolha",JSON.stringify(REC.lista))}catch(_){}
+ $("mrec").style.display="none";desenhaRecolha();$("dica").textContent="Guardado neste telemóvel. No fim, carrega em «Exportar recolha»."}
+function exportaRecolha(){const todos={};(G.recolha||[]).forEach(r=>todos[[String(r.a),String(r.b)].sort().join("|")]=r);Object.assign(todos,REC.lista);
+ const blob=new Blob([JSON.stringify(Object.values(todos),null,1)],{type:"application/json"}),a=el("a");a.href=URL.createObjectURL(blob);a.download="recolha.json";document.body.append(a);a.click();a.remove();
+ $("dica").textContent=`Ficheiro com ${Object.keys(todos).length} troços. Substitui o data/recolha.json no GitHub por este ficheiro.`}
 // ---------- obstáculos ----------
 function modo(on){modoRep=on;$("rep").classList.toggle("on",on);$("banner").style.display=on?"block":"none";map.getContainer().style.cursor=on?"crosshair":""}
 async function reportarEm(ll){modo(false);const r=await api(`api/encaixar?lat=${ll.lat}&lon=${ll.lng}`);
@@ -348,7 +483,7 @@ async function enviaReporte(){if(!repPonto)return;const b=$("menv");b.disabled=t
  const res=await fetch("api/reportes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...repPonto,tipo:$("mtipo").value,descricao:$("mdesc").value})});
  const j=await res.json();b.disabled=false;if(!res.ok){$("mrua").textContent="Erro: "+(j.erro||"não foi possível enviar.");return}
  fechaModal();await carregaReportes();$("dica").textContent="Obrigado! O obstáculo ficou no mapa e as rotas acessíveis passam a evitá-lo.";if(S[0]&&S[1])atualiza()}
-async function carregaReportes(){const lista=await api("api/reportes");L.obst.clearLayers();
+async function carregaReportes(){const lista=await api("api/reportes");L.obst.clearLayers();OBS=new Set(lista.map(o=>o["troço"]));
  lista.forEach(o=>{const m=L.marker([o.lat,o.lon],{icon:L.divIcon({className:"",html:`<div class="obst"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2z" fill="${C.warn}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5M12 17v.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>`,iconSize:[26,26],iconAnchor:[13,20]})}).addTo(L.obst);
   const d=el("div",null,"pop");d.append(el("b",o.tipo),el("div",(o.descricao?o.descricao+" · ":"")+"reportado a "+o.quando,"mut"));
   const a=el("button","Ver no Street View","linkbtn");a.onclick=()=>sv(o);const r=el("button","Já foi resolvido","linkbtn");r.style.marginLeft="14px";

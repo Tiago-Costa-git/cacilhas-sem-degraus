@@ -1,14 +1,19 @@
-"""Descarrega ruas, escadas e rampas de Cacilhas do OpenStreetMap (Overpass API)
-e grava data/osm.json. Precisa de internet:  python fetch_osm.py
+"""Descarrega ruas, escadas e rampas de Cacilhas e Almada centro do OpenStreetMap (Overpass API)
+e grava data/osm.json. Precisa de internet:  python3 fetch_osm.py  (demora 1 a 3 minutos por causa das altitudes)
 Depois reinicia o server.py: ele usa osm.json se existir (apaga o ficheiro para voltar ao exemplo).
 Os atributos vêm das etiquetas do OSM: o que não estiver etiquetado aparece como 'sem obstáculos',
 por isso a recolha a pé da equipa continua a ser essencial."""
 import json, os, re, time, urllib.error, urllib.parse, urllib.request
 from graph import haversine
 
-BBOX = "38.6830,-9.1560,38.6920,-9.1440"  # sul, oeste, norte, este
-Q = f"""[out:json][timeout:60];
-(way["highway"~"^(footway|pedestrian|steps|path|living_street|residential|service|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|unclassified|elevator)$"]({BBOX}););
+# Zona coberta (sul, oeste, norte, este): Cacilhas, Ginjal, Almada Velha e Almada centro
+# (Praça S. João Baptista, Câmara, Rua Cândido dos Reis, Av. D. Nuno Álvares Pereira). Cerca de 2,1 km x 2,1 km.
+# Para mudar a zona basta alterar estes 4 números e voltar a correr o script.
+BBOX = "38.6750,-9.1660,38.6935,-9.1420"
+# Fora: lugares de estacionamento, entradas de garagem e caminhos privados (ninguém faz um percurso por lá).
+FILTRO = '["service"!~"^(parking_aisle|driveway|drive-through)$"]["access"!~"^(private|no)$"]'
+Q = f"""[out:json][timeout:180];
+(way["highway"~"^(footway|pedestrian|steps|path|living_street|residential|service|tertiary|tertiary_link|secondary|secondary_link|primary|primary_link|unclassified|elevator)$"]{FILTRO}({BBOX}););
 out body;>;out skel qt;
 (node["highway"="elevator"]({BBOX});node["amenity"="ferry_terminal"]({BBOX});node["highway"="bus_stop"]["name"]({BBOX});
  node["railway"~"station|tram_stop"]({BBOX});node["public_transport"="station"]({BBOX}););out;
@@ -49,7 +54,14 @@ def altitudes(nos):
             locs = "|".join(f"{n['lat']:.6f},{n['lon']:.6f}" for n in bloco)
             url = "https://api.opentopodata.org/v1/eudem25m?locations=" + urllib.parse.quote(locs, safe=",|.")
             pedido = urllib.request.Request(url, headers={"User-Agent": "CacilhasSemDegraus/1.0 (projeto escolar, Instituto Piaget)"})
-            res = json.load(urllib.request.urlopen(pedido, timeout=60))["results"]
+            for tentativa in range(4):
+                try:
+                    res = json.load(urllib.request.urlopen(pedido, timeout=60))["results"]
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code != 429 or tentativa == 3: raise
+                    time.sleep(5 * (tentativa + 1))   # demasiados pedidos: esperar e tentar outra vez
+            if i % 1000 == 0: print(f"  altitudes: {i} de {len(lista)} pontos...")
             for n, r in zip(bloco, res):
                 if r.get("elevation") is not None:
                     n["alt"] = round(r["elevation"], 1)
@@ -59,21 +71,28 @@ def altitudes(nos):
         print("Aviso: não foi possível obter altitudes (" + str(e) + "). O mapa funciona sem declives.")
 
 
+SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+
+def descarregar():
+    """Pede os dados ao Overpass; se o primeiro servidor estiver ocupado, tenta o segundo."""
+    erro = None
+    for url in SERVIDORES:
+        pedido = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(),
+            headers={"User-Agent": "CacilhasSemDegraus/1.0 (projeto escolar, Instituto Piaget)", "Accept": "application/json"})
+        try:
+            print("A descarregar do OpenStreetMap:", url.split("/")[2], "...")
+            return json.load(urllib.request.urlopen(pedido, timeout=200))["elements"]
+        except urllib.error.URLError as e:
+            # Nunca desligar a verificação do certificado: isso abre a porta a um ataque man-in-the-middle.
+            if "CERTIFICATE_VERIFY_FAILED" in str(e):
+                raise SystemExit("O Python deste PC não tem os certificados instalados. Corre: pip install certifi  "
+                                 "(no macOS: 'Install Certificates.command') e tenta outra vez.")
+            print("  falhou:", e); erro = e
+    raise SystemExit(f"Nenhum servidor do Overpass respondeu ({erro}). Espera uns minutos e tenta outra vez.")
+
+
 def main():
-    pedido = urllib.request.Request(
-        "https://overpass-api.de/api/interpreter",
-        data=urllib.parse.urlencode({"data": Q}).encode(),
-        headers={"User-Agent": "CacilhasSemDegraus/1.0 (projeto escolar, Instituto Piaget)", "Accept": "application/json"},
-    )
-    try:
-        resp = urllib.request.urlopen(pedido, timeout=90)
-    except urllib.error.URLError as e:
-        # Nunca desligar a verificação do certificado: isso abre a porta a um ataque man-in-the-middle.
-        if "CERTIFICATE_VERIFY_FAILED" in str(e):
-            raise SystemExit("O Python deste PC não tem os certificados instalados. Corre: pip install certifi  "
-                             "(no macOS: 'Install Certificates.command') e tenta outra vez.")
-        raise
-    dados = json.load(resp)["elements"]
+    dados = descarregar()
     nos = {e["id"]: e for e in dados if e["type"] == "node"}
     vias = [e for e in dados if e["type"] == "way" and "highway" in e.get("tags", {}) and "center" not in e]
     uso = {}
@@ -89,7 +108,7 @@ def main():
             d = sum(haversine(nos[a], nos[b]) for a, b in zip(seg, seg[1:]))
             w = largura_cm(t.get("width"))
             troços.append({"a": str(seg[0]), "b": str(seg[-1]), "nome": t.get("name", t["highway"]), "d": round(d),
-                "geom": [[nos[n]["lat"], nos[n]["lon"]] for n in seg],  # forma real da rua, para desenhar curvas no mapa
+                "geom": [[round(nos[n]["lat"], 5), round(nos[n]["lon"], 5)] for n in seg],  # forma real da rua, para desenhar curvas no mapa
                 "degraus": t["highway"] == "steps", "rampa": t.get("ramp") == "yes" or t.get("ramp:wheelchair") == "yes",
                 "elevador": t["highway"] == "elevator" or any(n in elev for n in seg),
                 "estreito": bool(w and w < 120), "largura": w,
@@ -118,7 +137,8 @@ def main():
     destino = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "osm.json")
     json.dump({"meta": {"fonte": "OpenStreetMap (Overpass)"}, "nos": list(out_nos.values()), "troços": troços, "pois": pois, "locais": locais},
               open(destino, "w", encoding="utf-8"), ensure_ascii=False)
-    print(len(out_nos), "nós,", len(troços), "troços ->", destino)
+    print(len(out_nos), "nós,", len(troços), "troços,", len(pois), "paragens,", len(locais), "locais ->", destino,
+          f"({os.path.getsize(destino) / 1e6:.1f} MB)")
 
 if __name__ == "__main__":
     main()

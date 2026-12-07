@@ -1,7 +1,7 @@
 # ♿ Cacilhas Sem Degraus
 
 > A rota mais curta e a rota que consegues fazer.
-> *Accessible routing for Cacilhas (Almada, Portugal): compares the shortest walking route with the best route for wheelchairs, crutches, strollers and reduced mobility.*
+> *Accessible routing for Cacilhas and central Almada (Portugal): compares the shortest walking route with the best route for wheelchairs, crutches, strollers and reduced mobility.*
 
 **🌐 Experimenta online:** www.cacilhas-sem-degraus.eu
 
@@ -9,7 +9,37 @@
 <!-- Depois de publicar: tira uma captura de ecrã com uma rota, guarda-a em docs/rota.png e tira o comentário da linha abaixo -->
 <!-- ![Rota acessível em Cacilhas](docs/rota.png) -->
 
-Projeto da unidade curricular **Fundamentos de Inteligência Artificial** (AI Expo) do CTeSP em Cibersegurança, no Instituto Piaget de Almada (2026/27). **Em desenvolvimento.**
+Projeto da unidade curricular **Fundamentos de Inteligência Artificial** (AI Expo, 16/12/2026) do CTeSP em Cibersegurança, no Instituto Piaget de Almada (2026/27). Versão da entrega final.
+
+## Experimenta em 2 minutos
+
+1. Abre **www.cacilhas-sem-degraus.eu** (no telemóvel ou no computador).
+2. Toca em **▶ Exemplo**: a ferramenta calcula, para uma cadeira de rodas, o caminho do terminal de Cacilhas até à Avenida 25 de Abril e mostra duas rotas: a mais curta a pé (laranja) e a melhor para esse perfil (verde).
+3. Escolhe outro perfil (muletas, carrinho de bebé…) e vê a rota verde mudar.
+4. Toca em **Ver como a IA decide** e segue os 5 passos: o grafo, o custo de cada troço, a pesquisa a acontecer, a decisão e a comparação Dijkstra contra A*.
+5. Experimenta com os teus pontos: escreve uma rua ou paragem em **A** e em **B**, ou toca no mapa.
+
+## A IA lá dentro
+
+- **Modelo:** pesquisa num grafo com custos. A rede de ruas é um grafo (cruzamentos = nós, troços de rua = arestas) e a IA procura o caminho de **custo mínimo** com o **Dijkstra** (garante o caminho mais barato) e com o **A\*** (a mesma resposta, a explorar menos cruzamentos; a heurística é a distância em linha reta até ao destino, que nunca sobrestima porque o custo de cada troço é pelo menos a sua distância).
+- **A IA decide, não aprende.** Não há treino nem aprendizagem automática neste projeto. Quem decide é o algoritmo de pesquisa, e o que muda a decisão é o **custo de cada troço para cada perfil** (escadas proibidas ou penalizadas, passeios estreitos, piso degradado, subidas, obstáculos reportados).
+- **Dados:** (1) rede pedonal, escadas, paragens e locais do **OpenStreetMap** (Overpass API); (2) altitudes do **Open Topo Data** (modelo EU-DEM 25 m), para as subidas; (3) troços **confirmados a pé** pela equipa (`data/recolha.json`), que ganham aos dados do OpenStreetMap; (4) obstáculos reportados pelos utilizadores.
+- **Limitações (honestas):** as velocidades e as penalizações de cada perfil são **estimativas nossas, ainda não calibradas** com medições; o OpenStreetMap quase nunca tem a largura dos passeios nem rampas, por isso muitos troços não estão verificados; o número de troços confirmados a pé aparece em **Sobre**. A ferramenta é um apoio e não substitui conhecer o local.
+
+## Como pôr a correr (só com este README)
+
+Precisas de **Python 3.9 ou mais recente**. Não é preciso instalar mais nada (só usa a biblioteca padrão). O mapa de fundo precisa de internet.
+
+1. Descarrega o ZIP do projeto e extrai-o (ou `git clone` do repositório).
+2. Abre um terminal **dentro da pasta extraída** (a que tem o `server.py`) e corre:
+   - Linux ou macOS: `python3 server.py`
+   - Windows: `py server.py`
+3. Abre no browser **http://localhost:8000**. Já funciona com os dados que vêm no projeto (`data/osm.json`).
+4. Para parar o servidor: `Ctrl + C` no terminal.
+
+Opcional: `python3 fetch_osm.py` volta a descarregar os dados do OpenStreetMap (1 a 3 minutos, precisa de internet) e `python3 testes/paridade.py` corre o teste (precisa do Node.js).
+
+A versão online (a do link acima) é a mesma ferramenta a correr só no browser, publicada no GitHub Pages.
 
 ## O problema
 
@@ -19,7 +49,9 @@ O caminho mais curto entre o barco de Cacilhas e a Avenida 25 de Abril tem escad
 
 - Compara lado a lado a **rota mais curta a pé** e a **melhor rota para o teu perfil**, com os minutos e metros de desvio.
 - **6 perfis de mobilidade**: a pé, cadeira de rodas manual e elétrica, muletas ou andarilho, carrinho de bebé e mobilidade reduzida. Cada perfil tem a sua velocidade e as suas regras para escadas, passeios estreitos, passeios degradados e inclinação.
-- **Dijkstra e A\***, com uma animação que mostra os nós que cada algoritmo explora.
+- **«Ver como a IA decide»**: uma visita guiada em 5 passos que mostra porque é IA e não só um mapa: o grafo, o custo de cada troço para o teu perfil, a pesquisa do Dijkstra a acontecer, a decisão (com as escadas evitadas marcadas) e a comparação com o A*.
+- **Exemplo de um toque** (botão «▶ Exemplo»): do terminal de Cacilhas à Avenida 25 de Abril, em cadeira de rodas, para mostrar na banca em segundos.
+- **Troços confirmados a pé**: o que a equipa verificou no local ganha aos dados do OpenStreetMap e aparece numa camada própria, com a contagem na janela «Sobre».
 - **Reportar obstáculos** (carro no passeio, obras, buraco…): as rotas acessíveis passam a evitar esse troço.
 - Pesquisa de paragens, ruas e locais, botão "a minha localização" e Street View.
 
@@ -46,12 +78,17 @@ O tempo é calculado troço a troço: a velocidade do perfil, a função de Tobl
 
 O `motor.js` é uma tradução do `graph.py`. O teste `testes/paridade.py` corre 300 pedidos de rota nas duas versões e confirma que os resultados são iguais. O site só é publicado se este teste passar.
 
+### Zona coberta
+
+Cacilhas, Ginjal, Almada Velha e o centro de Almada até à Praça S. João Baptista (cerca de 2,1 km x 2,1 km).
+Os limites são os quatro números de `BBOX` no topo do `fetch_osm.py`; para mudar a zona, altera-os e volta a correr o script.
+
 ### Servidor local
 
 ```bash
-python server.py           # abre http://localhost:8000
-python fetch_osm.py        # opcional: volta a descarregar os dados do OpenStreetMap
-python testes/paridade.py  # opcional: compara Python e JavaScript (precisa do Node.js)
+python3 server.py           # abre http://localhost:8000
+python3 fetch_osm.py        # opcional: volta a descarregar os dados do OpenStreetMap
+python3 testes/paridade.py  # opcional: compara Python e JavaScript (precisa do Node.js)
 ```
 
 Mapa de fundo da CARTO (opcional): copia `static/config.exemplo.js` para `static/config.js` e cola a chave. O `config.js` está no `.gitignore` e nunca vai para o GitHub.
@@ -66,6 +103,17 @@ O projeto foi feito num curso de cibersegurança, por isso teve estes cuidados:
 - **Proteção contra path traversal** nos ficheiros estáticos.
 - O `fetch_osm.py` **nunca desliga a verificação dos certificados HTTPS**.
 
+## Recolha a pé
+
+Os dados do OpenStreetMap quase nunca dizem a largura do passeio, se há rampa ou o estado do piso. Por isso a equipa confirma os troços no local:
+
+1. No telemóvel, abre **cacilhas-sem-degraus.eu/?recolha=1** (o modo de recolha não aparece aos visitantes).
+2. Toca no troço onde estás e responde: degraus, rampa, elevador, largura livre do passeio (cm), piso degradado e uma nota.
+3. Fica guardado no telemóvel, mesmo sem rede. No fim, carrega em **«Exportar recolha»**.
+4. O ficheiro descarregado (`recolha.json`) já junta o que estava no projeto com o que registaste: põe-no em `data/recolha.json` no GitHub.
+
+Cada troço é identificado pelos dois cruzamentos das pontas (ids do OpenStreetMap), por isso a recolha não se perde quando se volta a correr o `fetch_osm.py`. A largura medida decide se o passeio é «estreito» (menos de 120 cm). O número de troços confirmados aparece em **Sobre** e em **Camadas → Confirmados a pé**.
+
 ## Estrutura
 
 ```
@@ -74,16 +122,35 @@ server.py             servidor HTTP + API (/api/grafo, /api/rota, /api/encaixar,
 fetch_osm.py          descarrega ruas, escadas, paragens e locais do OpenStreetMap
 static/index.html     interface (Leaflet)
 static/motor.js       motor de rotas da versão online
-data/                 osm.json (dados reais) e cacilhas.json (exemplo)
+data/                 osm.json (OpenStreetMap), recolha.json (confirmado a pé) e cacilhas.json (exemplo)
 testes/paridade.py    garante que motor.js == graph.py
-.github/workflows/    publicação automática e atualização dos dados
+.github/workflows/    publicar o site (pages.yml) e atualizar os dados do OpenStreetMap (atualizar-dados.yml)
 ```
 
 ## Próximos passos
 
+- [x] «Ver como a IA decide» e exemplo de um toque para a banca
+- [x] Modo de recolha a pé e camada de troços confirmados
 - [ ] Recolha a pé: largura dos passeios, rampas e estado do piso
 - [ ] Calibrar as velocidades com cronómetro
-- [ ] Apresentação na AI Expo
+- [x] Zona alargada a Almada centro e aviso quando a rota acessível mantém escadas
+- [ ] Apresentação na AI Expo (16/12)
+
+## Registo de uso de IA
+
+Usámos um assistente de IA (**Claude, da Anthropic**) neste projeto, incluindo o código e a correção de erros. O Tiago definiu o que a ferramenta deve fazer, testou-a no browser e no telemóvel e reportou os erros que encontrou. A IA não é uma fonte: o que o assistente escreveu foi testado antes de ser usado.
+
+| Data | Ferramenta | O que pedimos | O que usámos | O que alterámos |
+|---|---|---|---|---|
+| ⚠ completar | Claude | Primeira versão: grafo de Cacilhas, Dijkstra, perfis de mobilidade, interface com mapa | Código do motor (`graph.py`, `motor.js`) e da interface | ⚠ completar |
+| ⚠ completar | Claude | Publicação no GitHub Pages e ligação ao domínio | Passos de configuração e o workflow `pages.yml` | ⚠ completar |
+| 27/11 | Claude | Pitch do projeto para a AI Expo | O PDF de 8 diapositivos | ⚠ completar |
+| 30/11 | Claude | Melhorias depois do feedback do professor: «Ver como a IA decide», camada de troços confirmados a pé e modo de recolha | O código e os textos | ⚠ completar |
+| 02/12 | Claude | Alargar a zona a Almada centro (o Tiago escolheu Cacilhas + Almada centro) e corrigir diferenças entre o motor em Python e em JavaScript em mapas maiores | Alterações ao `fetch_osm.py`, `graph.py`, `motor.js` e ao teste de paridade | O Tiago escolheu a zona |
+| 02/12 | Claude | O Tiago viu uma rota acessível a passar por uma escada e perguntou porquê | Explicação (as muletas evitam as escadas mas não as proíbem) e um aviso novo no site | O problema foi detetado por nós numa captura de ecrã; o aviso foi proposto pela IA |
+| 07/12 | Claude | README final e workflow que atualiza os dados no GitHub | O README e o `atualizar-dados.yml` | ⚠ completar |
+
+Linhas com ⚠: a equipa tem de as completar antes de entregar (André e Guilherme: se usaram IA noutras partes, acrescentem as linhas).
 
 ## Equipa
 

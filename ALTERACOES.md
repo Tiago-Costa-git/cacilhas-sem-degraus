@@ -57,3 +57,32 @@
   animações suaves: painel a entrar, rota a desenhar-se ao longo da rua, tempos a contar até ao valor final,
   pins a cair, passos a aparecer em sequência, interruptores e seletor animados. Quem tem "reduzir movimento"
   ativo no sistema vê tudo sem animações. No telemóvel o painel é uma folha em baixo e as camadas abrem num botão.
+
+# Versão 7 (02/12)
+
+- **Zona maior:** o mapa deixa de cobrir só Cacilhas e passa a cobrir também o Ginjal, Almada Velha e o centro de
+  Almada até à Praça S. João Baptista (cerca de 2,1 km x 2,1 km, quatro vezes a área anterior). Os limites estão no
+  topo do `fetch_osm.py` (variável `BBOX`). É preciso correr `python3 fetch_osm.py` para descarregar a zona nova.
+- **Dados mais limpos:** ficam de fora os corredores de parques de estacionamento, as entradas de garagem e os
+  caminhos privados. As formas das ruas são gravadas com 5 casas decimais (cerca de 1 m), para o ficheiro ficar leve.
+- **Download mais robusto:** se o servidor do Overpass estiver ocupado, o script tenta um segundo servidor; as
+  altitudes voltam a ser pedidas se o serviço disser que houve demasiados pedidos.
+- **Python e JavaScript iguais em mapas grandes:** com redes maiores, os dois motores davam por vezes resultados
+  diferentes no último arredondamento (ex.: subida de 18 m num e 19 m no outro). Causas e correções:
+  o `sum()` do Python 3.12+ soma com mais precisão do que o JavaScript (passou a usar uma soma simples igual);
+  a conversão para radianos fazia as contas por outra ordem; o arredondamento a uma casa decimal tratava os
+  empates exatos (ex.: 2272,25) de forma diferente. O teste de paridade passou em 5 redes de teste com 3 000 cruzamentos.
+- **Visita guiada mais rápida:** a animação dos cruzamentos visitados demora no máximo uns 4 segundos, mesmo
+  quando o algoritmo visita milhares de cruzamentos; o mapa enquadra a rota sem ficar por baixo do painel de camadas.
+- **Aviso quando a rota tem escadas:** com os perfis Muletas e Mobilidade reduzida, as escadas são evitadas mas
+  não proibidas (custam 6 e 4 vezes mais). Antes, quando a rota mantinha escadas, o site dizia apenas que «as duas
+  rotas coincidem». Agora avisa, mostra quanto mais longo seria o caminho sem nenhuma escada (ou diz que não existe)
+  e sugere os perfis Cadeira ou Carrinho, que as proíbem. A visita guiada explica a mesma decisão no passo 4.
+
+# Versão 8 (07/12, entrega final de FIA)
+
+- **README completo** para a entrega: experimentar em 2 minutos, que modelo usa (Dijkstra e A*), com que dados (e que não
+  há treino), limitações, como pôr a correr só com o README e registo de uso de IA.
+- **Novo workflow «Atualizar dados do OpenStreetMap»** (`.github/workflows/atualizar-dados.yml`): descarrega a zona nova
+  no próprio GitHub (Actions > Run workflow), verifica os dados, corre o teste de paridade e só então guarda
+  `data/osm.json`. Depois o site publica-se sozinho. Se faltarem ruas ou altitudes, falha e deixa os dados antigos.
