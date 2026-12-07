@@ -445,7 +445,7 @@ async function iaAstar(tok,c){iaTexto(c,"Dijkstra ou A*?","O A* faz o mesmo, mas
  const pct=Math.round(100*(1-IA.nAst/IA.nDij));
  fim.innerHTML=(pct>0?`<b>Mesma rota, ${pct}% menos trabalho.</b> `:"<b>Mesma rota.</b> ")+"É IA porque <b>decide</b>: compara centenas de alternativas com regras de custo e escolhe a melhor para ti. Não aprende com exemplos: calcula."}
 // exemplo para a banca
-function demo(){const po=n=>G.pois.find(p=>p.nome===n),a=po("Cacilhas (Terminal)")||G.pois[0],b=po("Avenida 25 de Abril")||G.pois[G.pois.length-1];
+function demo(){const po=n=>G.pois.find(p=>p.nome===n),a=po("Almada (R Capitão Leitão N43A)")||po("Cacilhas (Terminal)")||G.pois[0],b=po("Praça Comércio 5B (Cais)")||po("Avenida 25 de Abril")||G.pois[G.pois.length-1];
  perfil="cadeira_manual";document.querySelectorAll(".perfil").forEach(x=>x.setAttribute("aria-pressed",x.title===G.perfis[perfil].nome));$("nperf").textContent=G.perfis[perfil].nome;
  limpa();escolhe({lat:a.lat,lon:a.lon,nome:a.nome},0);escolhe({lat:b.lat,lon:b.lon,nome:b.nome},1)}
 // ---------- recolha a pé (só com ?recolha=1 no endereço) ----------

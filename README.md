@@ -6,18 +6,29 @@
 **🌐 Experimenta online:** www.cacilhas-sem-degraus.eu
 
 
-<!-- Depois de publicar: tira uma captura de ecrã com uma rota, guarda-a em docs/rota.png e tira o comentário da linha abaixo -->
-<!-- ![Rota acessível em Cacilhas](docs/rota.png) -->
+<p align="center">
+  <img src="docs/demo.gif" alt="Demonstração: a ferramenta calcula a rota mais curta e a rota acessível, muda de perfil e mostra como a IA decide" width="820">
+</p>
+
+<p align="center"><sub>O botão <b>▶ Exemplo</b>, a troca de perfil e os 5 passos de <b>Ver como a IA decide</b>.</sub></p>
 
 Projeto da unidade curricular **Fundamentos de Inteligência Artificial** (AI Expo, 16/12/2026) do CTeSP em Cibersegurança, no Instituto Piaget de Almada (2026/27). Versão da entrega final.
 
 ## Experimenta em 2 minutos
 
 1. Abre **www.cacilhas-sem-degraus.eu** (no telemóvel ou no computador).
-2. Toca em **▶ Exemplo**: a ferramenta calcula, para uma cadeira de rodas, o caminho do terminal de Cacilhas até à Avenida 25 de Abril e mostra duas rotas: a mais curta a pé (laranja) e a melhor para esse perfil (verde).
+2. Toca em **▶ Exemplo**: a ferramenta calcula, para uma cadeira de rodas, o caminho da Rua Capitão Leitão (Almada) até ao cais de Cacilhas e mostra duas rotas: a mais curta a pé (laranja, 603 m, com um lanço de escadas) e a melhor para esse perfil (verde, 1048 m, sem escadas).
 3. Escolhe outro perfil (muletas, carrinho de bebé…) e vê a rota verde mudar.
 4. Toca em **Ver como a IA decide** e segue os 5 passos: o grafo, o custo de cada troço, a pesquisa a acontecer, a decisão e a comparação Dijkstra contra A*.
 5. Experimenta com os teus pontos: escreve uma rua ou paragem em **A** e em **B**, ou toca no mapa.
+
+### Capturas
+
+| A rota acessível contra a mais curta | A pesquisa do Dijkstra a decidir |
+|---|---|
+| ![Rota acessível (verde) contra a mais curta a pé (laranja)](docs/rota.png) | ![Cruzamentos visitados pelo Dijkstra](docs/ia-dijkstra.png) |
+
+![A decisão: as escadas custam infinito para a cadeira de rodas, por isso a IA escolhe a rota mais longa](docs/ia-decisao.png)
 
 ## A IA lá dentro
 

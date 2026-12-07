@@ -90,3 +90,7 @@
   sem rota; o script passa a pedir só IPv4) e o segundo respondia com uma página que não era JSON (o script rebentava em vez de
   passar ao seguinte). Agora tenta 4 servidores, aceita respostas inválidas como falha, espera e repete até 3 voltas, e mostra o
   início da resposta quando não é JSON.
+
+### 07/12 (tarde de entrega)
+- O botão **▶ Exemplo** mostrava um percurso de 113 m em que as duas rotas coincidiam: os nomes dos pontos que ele procurava já não existiam nos dados novos e o código caía no primeiro e no último ponto da lista. Passou a usar um percurso real com escadas: Rua Capitão Leitão (Almada) até ao cais de Cacilhas (603 m com escadas contra 1048 m sem escadas). Se os nomes mudarem outra vez, continua a haver o recurso anterior.
+- README com GIF de demonstração e capturas (`docs/`), geradas a partir do próprio site com os dados reais.
