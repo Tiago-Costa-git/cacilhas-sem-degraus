@@ -71,23 +71,46 @@ def altitudes(nos):
         print("Aviso: não foi possível obter altitudes (" + str(e) + "). O mapa funciona sem declives.")
 
 
-SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+              "https://overpass.kumi.systems/api/interpreter", "https://overpass.openstreetmap.fr/api/interpreter"]
+
+
+def so_ipv4():
+    """Alguns computadores (e os servidores do GitHub) resolvem o nome para um endereço IPv6 sem rota e dão
+    «Network is unreachable». Pedir só endereços IPv4 resolve."""
+    import socket
+    original = socket.getaddrinfo
+    socket.getaddrinfo = lambda host, *a, **k: [r for r in original(host, *a, **k) if r[0] == socket.AF_INET] or original(host, *a, **k)
+
 
 def descarregar():
-    """Pede os dados ao Overpass; se o primeiro servidor estiver ocupado, tenta o segundo."""
+    """Pede os dados ao Overpass. Se um servidor falhar (sem rede, ocupado, resposta que não é JSON), passa ao
+    seguinte; se falharem todos, espera e tenta outra vez (até 3 voltas)."""
     erro = None
-    for url in SERVIDORES:
-        pedido = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(),
-            headers={"User-Agent": "CacilhasSemDegraus/1.0 (projeto escolar, Instituto Piaget)", "Accept": "application/json"})
-        try:
-            print("A descarregar do OpenStreetMap:", url.split("/")[2], "...")
-            return json.load(urllib.request.urlopen(pedido, timeout=200))["elements"]
-        except urllib.error.URLError as e:
-            # Nunca desligar a verificação do certificado: isso abre a porta a um ataque man-in-the-middle.
-            if "CERTIFICATE_VERIFY_FAILED" in str(e):
-                raise SystemExit("O Python deste PC não tem os certificados instalados. Corre: pip install certifi  "
-                                 "(no macOS: 'Install Certificates.command') e tenta outra vez.")
-            print("  falhou:", e); erro = e
+    for volta in range(3):
+        for url in SERVIDORES:
+            pedido = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(),
+                headers={"User-Agent": "CacilhasSemDegraus/1.0 (projeto escolar, Instituto Piaget)", "Accept": "application/json"})
+            try:
+                print(f"A descarregar do OpenStreetMap ({url.split('/')[2]}, volta {volta + 1})...")
+                corpo = urllib.request.urlopen(pedido, timeout=200).read()
+                try:
+                    return json.loads(corpo)["elements"]
+                except (ValueError, KeyError):
+                    # O Overpass, quando está sobrecarregado, responde com uma página HTML ou com nada.
+                    erro = "resposta que não é JSON: " + corpo[:150].decode("utf-8", "replace").replace("\n", " ")
+                    print("  falhou:", erro)
+            except urllib.error.URLError as e:
+                # Nunca desligar a verificação do certificado: isso abre a porta a um ataque man-in-the-middle.
+                if "CERTIFICATE_VERIFY_FAILED" in str(e):
+                    raise SystemExit("O Python deste PC não tem os certificados instalados. Corre: pip install certifi  "
+                                     "(no macOS: 'Install Certificates.command') e tenta outra vez.")
+                erro = str(e); print("  falhou:", erro)
+            except (OSError, TimeoutError) as e:
+                erro = str(e); print("  falhou:", erro)
+        if volta < 2:
+            print(f"Nenhum servidor respondeu. A esperar {30 * (volta + 1)} s e a tentar outra vez...")
+            time.sleep(30 * (volta + 1))
     raise SystemExit(f"Nenhum servidor do Overpass respondeu ({erro}). Espera uns minutos e tenta outra vez.")
 
 
@@ -141,4 +164,7 @@ def main():
           f"({os.path.getsize(destino) / 1e6:.1f} MB)")
 
 if __name__ == "__main__":
+    import sys
+    sys.stdout.reconfigure(line_buffering=True)   # as linhas aparecem pela ordem certa nos registos do GitHub
+    so_ipv4()
     main()

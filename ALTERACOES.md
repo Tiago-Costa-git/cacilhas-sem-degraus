@@ -86,3 +86,7 @@
 - **Novo workflow «Atualizar dados do OpenStreetMap»** (`.github/workflows/atualizar-dados.yml`): descarrega a zona nova
   no próprio GitHub (Actions > Run workflow), verifica os dados, corre o teste de paridade e só então guarda
   `data/osm.json`. Depois o site publica-se sozinho. Se faltarem ruas ou altitudes, falha e deixa os dados antigos.
+- **`fetch_osm.py` mais robusto (07/12):** no GitHub, o primeiro servidor do Overpass dava «Network is unreachable» (endereço IPv6
+  sem rota; o script passa a pedir só IPv4) e o segundo respondia com uma página que não era JSON (o script rebentava em vez de
+  passar ao seguinte). Agora tenta 4 servidores, aceita respostas inválidas como falha, espera e repete até 3 voltas, e mostra o
+  início da resposta quando não é JSON.
