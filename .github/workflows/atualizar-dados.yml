@@ -1,0 +1,43 @@
+name: Atualizar dados do OpenStreetMap
+
+# Para correr: no GitHub, separador Actions > "Atualizar dados do OpenStreetMap" > Run workflow.
+# Descarrega a zona definida em fetch_osm.py (BBOX), testa e, só se estiver tudo bem, guarda data/osm.json.
+# Quando termina, o workflow "Publicar site" corre sozinho e atualiza o site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Descarregar do OpenStreetMap
+        run: python fetch_osm.py
+      - name: Verificar os dados
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open("data/osm.json", encoding="utf-8"))
+          n = len(d["nos"]); com_alt = sum("alt" in x for x in d["nos"])
+          print(n, "nós;", len(d["troços"]), "troços;", len(d.get("locais", [])), "locais;", com_alt, "com altitude")
+          assert n > 500 and len(d["troços"]) > 600, "poucos dados: o Overpass respondeu com uma zona incompleta"
+          assert com_alt >= 0.95 * n, "faltam altitudes: o Open Topo Data não respondeu, tenta outra vez mais tarde"
+          PY
+      - name: Teste de paridade Python vs JavaScript
+        run: python testes/paridade.py
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/osm.json
+          git diff --cached --quiet && echo "Sem alterações." || (git commit -m "Atualizar dados do OpenStreetMap" && git push)
